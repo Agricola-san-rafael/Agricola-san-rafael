@@ -154,6 +154,24 @@ export async function eliminarFlete(id: string, usuarioId: string) {
   });
 }
 
+/** Adjunta (o reemplaza) la foto del comprobante de pago de un flete cobrado a un tercero. */
+export async function adjuntarComprobanteFlete(id: string, comprobanteUrl: string, usuarioId: string) {
+  return prisma.$transaction(async (tx) => {
+    const flete = await tx.flete.findUnique({ where: { id } });
+    if (!flete) throw new NotFoundError("Flete no encontrado");
+    const actualizado = await tx.flete.update({ where: { id }, data: { comprobanteUrl } });
+    await registrarAuditLog(tx, {
+      tabla: "fletes",
+      registroId: id,
+      accion: "update",
+      campoAntes: { comprobanteUrl: flete.comprobanteUrl },
+      campoDespues: { comprobanteUrl },
+      usuarioId,
+    });
+    return actualizado;
+  });
+}
+
 /** Flete imputado a cada venta (propio + prorrateado de su compra). Sin ids, calcula para todas. */
 export async function obtenerFletePorVenta(): Promise<Map<string, number>> {
   const fletes = await prisma.flete.findMany({

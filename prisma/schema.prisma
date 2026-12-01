@@ -471,6 +471,8 @@ model Flete {
   /// Solo aplica a los viajes cobrados a un tercero.
   estadoCobro      EstadoCobroFlete @default(pendiente) @map("estado_cobro")
   fechaCobro       DateTime? @map("fecha_cobro") @db.Date
+  /// Foto o PDF del comprobante de pago del cliente (key del almacenamiento).
+  comprobanteUrl   String?   @map("comprobante_url")
   nFactura         String?   @map("n_factura")
   /// Monto que paga el cliente (con IVA si se factura); si está vacío se usa la tarifa.
   totalFacturado   Decimal?  @map("total_facturado") @db.Decimal(12, 2)

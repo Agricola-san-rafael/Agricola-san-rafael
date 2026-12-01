@@ -1,6 +1,7 @@
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
+import { ComprobanteAdjunto } from "@/components/comprobante-adjunto";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/link-button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -133,7 +134,14 @@ export default async function FletesPage() {
                   {f.tipo !== "tercero" || f.tarifaCobrada === null ? (
                     <span className="text-muted-foreground">—</span>
                   ) : f.estadoCobro === "cobrado" ? (
-                    <Badge variant="secondary">cobrado</Badge>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="secondary">cobrado</Badge>
+                      <ComprobanteAdjunto
+                        endpoint={`/api/v1/fletes/${f.id}/comprobante`}
+                        carpeta="fletes"
+                        comprobanteUrl={f.comprobanteUrl}
+                      />
+                    </div>
                   ) : (
                     <MarcarCobrado id={f.id} />
                   )}

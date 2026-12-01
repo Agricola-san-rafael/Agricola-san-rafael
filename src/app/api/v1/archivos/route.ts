@@ -6,7 +6,7 @@ import { handleApiError } from "@/modules/shared/http";
 import { ValidationError } from "@/modules/shared/errors";
 import { getStorageAdapter } from "@/modules/storage";
 
-const CARPETAS_VALIDAS = ["cobros", "pagos", "gastos"];
+const CARPETAS_VALIDAS = ["cobros", "pagos", "gastos", "fletes"];
 
 export async function POST(request: Request) {
   try {
