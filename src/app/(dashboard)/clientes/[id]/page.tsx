@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getSession } from "@/lib/auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -14,12 +15,14 @@ import { formatCLP } from "@/modules/shared/money";
 import { formatDateCL } from "@/modules/shared/dates";
 import { NotFoundError } from "@/modules/shared/errors";
 import { ClienteForm } from "../cliente-form";
+import { CargoSeccion } from "./cargo-form";
 import { CobroForm } from "./cobro-form";
 import { ComprobanteCobro } from "./comprobante-cobro";
 import { CuentasOrigen } from "./cuentas-origen";
 
 export default async function ClienteDetallePage({ params }: PageProps<"/clientes/[id]">) {
   const { id } = await params;
+  const session = await getSession();
 
   try {
     const [cliente, movimientos, cuentasOrigen] = await Promise.all([
@@ -69,6 +72,8 @@ export default async function ClienteDetallePage({ params }: PageProps<"/cliente
           <h2 className="mb-2 text-lg font-medium">Registrar cobro</h2>
           <CobroForm clienteId={cliente.id} />
         </div>
+
+        {session?.rol === "admin" && <CargoSeccion clienteId={cliente.id} />}
 
         <CuentasOrigen clienteId={cliente.id} cuentas={cuentasOrigen} />
 

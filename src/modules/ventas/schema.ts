@@ -38,3 +38,12 @@ export const ventaCorreccionSchema = z.object({
 });
 
 export type VentaCorreccionInput = z.infer<typeof ventaCorreccionSchema>;
+
+/** Cargo a un cliente que no es venta de fruta (despacho, flete, otro): suma a lo que debe. */
+export const cargoClienteSchema = z.object({
+  fecha: z.string().min(1, "La fecha es obligatoria"),
+  monto: numeroPositivo,
+  concepto: z.string().trim().min(1, "Escribe el concepto").max(80),
+});
+
+export type CargoClienteInput = z.infer<typeof cargoClienteSchema>;
