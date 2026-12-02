@@ -217,5 +217,18 @@ export function armarLibroCompras(compras: CompraParaLibro[]): LibroCompras {
   };
 }
 
+/** Cuántos registros y cuánto suman por mes (AAAA-MM), del mes más reciente al más antiguo. */
+export function resumirPorMes(filas: { fecha: string; total: number }[]): { mes: string; cantidad: number; total: number }[] {
+  const meses = new Map<string, { mes: string; cantidad: number; total: number }>();
+  for (const f of filas) {
+    const mes = f.fecha.slice(0, 7);
+    const actual = meses.get(mes) ?? { mes, cantidad: 0, total: 0 };
+    actual.cantidad += 1;
+    actual.total += f.total;
+    meses.set(mes, actual);
+  }
+  return [...meses.values()].sort((a, b) => b.mes.localeCompare(a.mes));
+}
+
 /** Descripción con la que la app anota la pérdida de stock: es una baja de inventario, no una compra. */
 export const PREFIJO_GASTO_MERMA = "Pérdida de inventario por merma";

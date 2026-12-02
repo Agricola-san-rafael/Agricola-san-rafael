@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calcularIvaPorMes, mesesEntre, separarIva } from "./iva";
-import { armarLibroCompras, armarLibroVentas, type CompraParaLibro, type VentaParaLibro } from "./libros";
+import { armarLibroCompras, armarLibroVentas, resumirPorMes, type CompraParaLibro, type VentaParaLibro } from "./libros";
 
 const venta = (p: Partial<VentaParaLibro>): VentaParaLibro => ({
   id: "v", fecha: "2026-12-01", contraparteId: "c1", contraparte: "Cliente", rut: "11.111.111-1",
@@ -96,6 +96,20 @@ describe("armarLibroCompras", () => {
     const libro = armarLibroCompras([compra({ id: "a", nDocumento: null }), compra({ id: "b", nDocumento: null })]);
     expect(libro.filas).toHaveLength(2);
     expect(libro.filas[0].aviso).toBe("Falta el número de factura");
+  });
+});
+
+describe("resumirPorMes", () => {
+  it("cuenta y suma por mes, del más reciente al más antiguo", () => {
+    const resumen = resumirPorMes([
+      { fecha: "2026-10-05", total: 1000 },
+      { fecha: "2026-11-02", total: 2000 },
+      { fecha: "2026-11-30", total: 500 },
+    ]);
+    expect(resumen).toEqual([
+      { mes: "2026-11", cantidad: 2, total: 2500 },
+      { mes: "2026-10", cantidad: 1, total: 1000 },
+    ]);
   });
 });
 

@@ -110,7 +110,12 @@ export default async function ContabilidadPage({ searchParams }: { searchParams:
           </p>
           <p>
             Ventas sin documento: <strong>{c.ventas.sinDocumento.cantidad}</strong> por {formatCLP(c.ventas.sinDocumento.total)}. No llevan IVA ni
-            van al libro.
+            van al libro.{" "}
+            {empresa === "agricola" && c.ventas.sinDocumento.cantidad > 0 && (
+              <Link href={`/contabilidad/ventas-sin-documento?mes=${mes}`} className="text-primary hover:underline">
+                Revisarlas una por una
+              </Link>
+            )}
           </p>
           <p>
             Compras y gastos sin factura: <strong>{c.compras.sinFactura.cantidad}</strong> por {formatCLP(c.compras.sinFactura.total)}. No dan

@@ -137,12 +137,16 @@ export async function actualizarVenta(id: string, input: VentaCorreccionInput, u
         precioKg: venta.precioKg.toNumber(),
         total: venta.total.toNumber(),
         fecha: venta.fecha.toISOString().slice(0, 10),
+        tipoDocumento: venta.tipoDocumento,
+        nDocumento: venta.nDocumento,
       },
       campoDespues: {
         kilos: kilos.toNumber(),
         precioKg: precioKg.toNumber(),
         total: total.toNumber(),
         fecha: actualizada.fecha.toISOString().slice(0, 10),
+        tipoDocumento: actualizada.tipoDocumento,
+        nDocumento: actualizada.nDocumento,
       },
       usuarioId,
     });
