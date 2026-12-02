@@ -37,6 +37,7 @@ function navGroups(alertasPendientes: number, esAdmin: boolean): NavGroup[] {
         { href: "/publicidad", label: "Publicidad", iconKey: "publicidad" },
         ...(esAdmin
           ? [
+              { href: "/contabilidad", label: "Contabilidad", iconKey: "contabilidad" as IconoNav },
               { href: "/configuracion/auditoria", label: "Auditoría", iconKey: "auditoria" as IconoNav },
               { href: "/configuracion/usuarios", label: "Usuarios", iconKey: "usuarios" as IconoNav },
               { href: "/configuracion/respaldo", label: "Respaldo", iconKey: "respaldo" as IconoNav },

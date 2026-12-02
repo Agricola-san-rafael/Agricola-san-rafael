@@ -42,6 +42,7 @@ export function GastoForm() {
       formaPago: "efectivo",
       estadoPago: "pagado",
       empresa: "agricola",
+      tipoDocumento: "sin_documento",
     },
   });
   const {
@@ -57,6 +58,7 @@ export function GastoForm() {
   const categoria = watch("categoria");
   const formaPago = watch("formaPago");
   const estadoPago = watch("estadoPago");
+  const tipoDocumento = watch("tipoDocumento") ?? "sin_documento";
   const comprobanteUrl = watch("comprobanteUrl");
 
   async function onSubmit(values: FormOutput) {
@@ -122,6 +124,41 @@ export function GastoForm() {
         <NumericInput id="monto" {...register("monto")} />
         {errors.monto && <p className="text-sm text-destructive">{errors.monto.message}</p>}
       </div>
+
+      <div className="flex flex-col gap-2">
+        <Label>Documento</Label>
+        <SelectField
+          value={tipoDocumento}
+          onValueChange={(value) => setValue("tipoDocumento", (value ?? "sin_documento") as FormOutput["tipoDocumento"])}
+          options={[
+            { value: "sin_documento", label: "Sin documento" },
+            { value: "boleta", label: "Boleta" },
+            { value: "factura", label: "Factura (da crédito de IVA)" },
+          ]}
+        />
+      </div>
+
+      {tipoDocumento !== "sin_documento" && (
+        <div className="grid grid-cols-2 gap-4">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="nDocumento">N° de {tipoDocumento === "factura" ? "factura" : "boleta"}</Label>
+            <Input id="nDocumento" {...register("nDocumento")} />
+          </div>
+          {tipoDocumento === "factura" && (
+            <>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="rutEmisor">RUT de quien la emitió</Label>
+                <Input id="rutEmisor" placeholder="12.345.678-9" {...register("rutEmisor")} />
+              </div>
+              <div className="col-span-2 flex flex-col gap-2">
+                <Label htmlFor="iva">IVA de la factura (si lo dejas vacío, se calcula el 19% del monto)</Label>
+                <NumericInput id="iva" {...register("iva")} />
+                {errors.iva && <p className="text-sm text-destructive">{errors.iva.message}</p>}
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-4">
         <div className="flex flex-col gap-2">

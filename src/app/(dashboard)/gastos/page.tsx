@@ -15,6 +15,7 @@ import { formatCLP } from "@/modules/shared/money";
 import { formatDateCL } from "@/modules/shared/dates";
 import type { EmpresaGasto } from "@/generated/prisma/client";
 import { cn } from "@/lib/utils";
+import { DocumentoGasto } from "./documento-gasto";
 
 const FILTROS: { value: EmpresaGasto | "todos"; label: string }[] = [
   { value: "todos", label: "Todos" },
@@ -75,6 +76,7 @@ export default async function GastosPage({
               <TableHead>Categoría</TableHead>
               <TableHead>Descripción</TableHead>
               <TableHead className="text-right">Monto</TableHead>
+              <TableHead>Documento</TableHead>
               <TableHead>Estado</TableHead>
             </TableRow>
           </TableHeader>
@@ -91,6 +93,15 @@ export default async function GastosPage({
                 <TableCell>{g.descripcion ?? g.pagadoA ?? "—"}</TableCell>
                 <TableCell className="text-right">{formatCLP(Number(g.monto))}</TableCell>
                 <TableCell>
+                  <DocumentoGasto
+                    gastoId={g.id}
+                    tipoDocumento={g.tipoDocumento}
+                    nDocumento={g.nDocumento}
+                    rutEmisor={g.rutEmisor}
+                    iva={g.iva === null ? null : Number(g.iva)}
+                  />
+                </TableCell>
+                <TableCell>
                   <Badge variant={g.estadoPago === "pagado" ? "default" : "destructive"}>
                     {g.estadoPago}
                   </Badge>
@@ -99,7 +110,7 @@ export default async function GastosPage({
             ))}
             {gastos.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground">
+                <TableCell colSpan={7} className="text-center text-muted-foreground">
                   Sin gastos registrados todavía.
                 </TableCell>
               </TableRow>

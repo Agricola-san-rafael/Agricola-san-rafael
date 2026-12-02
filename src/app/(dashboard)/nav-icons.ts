@@ -18,6 +18,7 @@ import {
   Route,
   DatabaseBackup,
   Megaphone,
+  BookOpenCheck,
 } from "lucide-react";
 
 export type IconoNav =
@@ -39,7 +40,8 @@ export type IconoNav =
   | "calibres"
   | "auditoria"
   | "usuarios"
-  | "publicidad";
+  | "publicidad"
+  | "contabilidad";
 
 export const ICONOS_NAV: Record<IconoNav, typeof LayoutDashboard> = {
   dashboard: LayoutDashboard,
@@ -61,4 +63,5 @@ export const ICONOS_NAV: Record<IconoNav, typeof LayoutDashboard> = {
   auditoria: ShieldCheck,
   usuarios: UserCog,
   publicidad: Megaphone,
+  contabilidad: BookOpenCheck,
 };

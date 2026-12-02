@@ -428,6 +428,14 @@ model GastoOperacional {
   costoFijoId    String?         @map("costo_fijo_id")
   costoFijo      CostoFijoRecurrente? @relation(fields: [costoFijoId], references: [id], onDelete: SetNull)
   comprobanteUrl String?         @map("comprobante_url")
+  /// Documento que respalda el gasto. Solo la factura da crédito fiscal (IVA);
+  /// la boleta y "sin documento" no.
+  tipoDocumento  TipoDocumento   @default(sin_documento) @map("tipo_documento")
+  nDocumento     String?         @map("n_documento")
+  /// RUT de quien emitió el documento (para el libro de compras).
+  rutEmisor      String?         @map("rut_emisor")
+  /// IVA (crédito fiscal) incluido en el monto; solo con factura.
+  iva            Decimal?        @db.Decimal(12, 2)
   createdAt      DateTime        @default(now()) @map("created_at")
   createdById    String?         @map("created_by")
   createdBy      Usuario?        @relation(fields: [createdById], references: [id])
@@ -435,6 +443,22 @@ model GastoOperacional {
   @@index([fecha])
   @@index([costoFijoId])
   @@map("gastos_operacionales")
+}
+
+/// Remanente de crédito fiscal (IVA a favor) que una empresa trae del mes anterior,
+/// según el F29. Si un mes no tiene fila, se arrastra el que calcula la app.
+model RemanenteIva {
+  id          String       @id @default(uuid())
+  empresa     EmpresaGasto
+  /// Mes al que corresponde, con formato AAAA-MM.
+  mes         String
+  monto       Decimal      @db.Decimal(12, 2)
+  nota        String?
+  createdAt   DateTime     @default(now()) @map("created_at")
+  createdById String?      @map("created_by")
+
+  @@unique([empresa, mes])
+  @@map("remanente_iva")
 }
 
 /// Viaje de la empresa de transporte. Se liga a una compra (fruta que llega), a
