@@ -37,3 +37,37 @@ export function sumarSaldos(movimientos: { caja: Caja; monto: number }[]): Saldo
 export function redondear2(n: number): number {
   return Math.round(n * 100) / 100;
 }
+
+/**
+ * Desde esta fecha los fletes cobrados a terceros entran solos a la caja del banco. Los anteriores
+ * ya quedaron dentro del arqueo del 01-12-2026: sumarlos ahora contaría esa plata dos veces.
+ */
+export const FLETES_EN_CAJA_DESDE = "2026-12-02";
+
+export interface FleteCobrado {
+  id: string;
+  fechaCobro: Date | null;
+  cliente: string;
+  ruta: string;
+  totalFacturado: number | null;
+  tarifaCobrada: number | null;
+}
+
+/** Entradas de caja de los fletes cobrados: lo facturado (con IVA) o, sin factura, la tarifa. */
+export function movimientosDeFletes(fletes: FleteCobrado[]) {
+  const desde = new Date(FLETES_EN_CAJA_DESDE).getTime();
+  return fletes.flatMap((f) => {
+    const monto = f.totalFacturado ?? f.tarifaCobrada ?? 0;
+    if (!f.fechaCobro || f.fechaCobro.getTime() < desde || monto <= 0) return [];
+    return [
+      {
+        id: f.id,
+        fecha: f.fechaCobro,
+        tipo: "cobro" as const,
+        descripcion: `Flete cobrado a ${f.cliente}${f.ruta ? ` (${f.ruta})` : ""}`,
+        monto,
+        caja: "banco" as Caja,
+      },
+    ];
+  });
+}

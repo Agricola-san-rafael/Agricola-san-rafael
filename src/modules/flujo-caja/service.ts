@@ -6,6 +6,8 @@ import { diferenciaDiasUTC } from "@/modules/shared/dates";
 import {
   cajaDeGasto,
   cajaDeMedioPago,
+  FLETES_EN_CAJA_DESDE,
+  movimientosDeFletes,
   PREFIJO_ARQUEO,
   redondear2,
   sumarSaldos,
@@ -35,9 +37,10 @@ export interface MovimientoCajaConSaldo extends MovimientoCaja {
  * uno, el saldo corrido solo refleja lo cobrado/pagado/gastado desde el
  * primer movimiento registrado, no la plata que el negocio ya tenía antes.
  * Cada movimiento cae en la caja de efectivo o en la del banco según con qué se pagó.
+ * Los fletes cobrados a terceros no guardan el medio de pago y entran al banco.
  */
 export async function obtenerFlujoCaja(): Promise<MovimientoCajaConSaldo[]> {
-  const [cobros, pagos, gastos, ajustes] = await Promise.all([
+  const [cobros, pagos, gastos, ajustes, fletes] = await Promise.all([
     prisma.movimientoCobro.findMany({ include: { cliente: true }, orderBy: { fecha: "asc" } }),
     prisma.movimientoPago.findMany({ include: { proveedor: true }, orderBy: { fecha: "asc" } }),
     prisma.gastoOperacional.findMany({
@@ -45,6 +48,11 @@ export async function obtenerFlujoCaja(): Promise<MovimientoCajaConSaldo[]> {
       orderBy: { fecha: "asc" },
     }),
     prisma.ajusteCaja.findMany({ orderBy: { fecha: "asc" } }),
+    prisma.flete.findMany({
+      where: { tipo: "tercero", estadoCobro: "cobrado", fechaCobro: { gte: new Date(FLETES_EN_CAJA_DESDE) } },
+      include: { cliente: { select: { nombre: true } } },
+      orderBy: { fechaCobro: "asc" },
+    }),
   ]);
 
   const movimientos: MovimientoCaja[] = [
@@ -80,6 +88,16 @@ export async function obtenerFlujoCaja(): Promise<MovimientoCajaConSaldo[]> {
       monto: Number(a.monto),
       caja: a.caja,
     })),
+    ...movimientosDeFletes(
+      fletes.map((f) => ({
+        id: f.id,
+        fechaCobro: f.fechaCobro,
+        cliente: f.terceroNombre ?? f.cliente?.nombre ?? "cliente sin nombre",
+        ruta: [f.origen, f.destino].filter(Boolean).join(" → "),
+        totalFacturado: f.totalFacturado === null ? null : Number(f.totalFacturado),
+        tarifaCobrada: f.tarifaCobrada === null ? null : Number(f.tarifaCobrada),
+      })),
+    ),
   ].sort((a, b) => a.fecha.getTime() - b.fecha.getTime());
 
   let total = 0;
