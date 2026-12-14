@@ -17,6 +17,7 @@ import { formatCLP } from "@/modules/shared/money";
 import { formatDateCL } from "@/modules/shared/dates";
 import { MarcarCobrado } from "../fletes/marcar-cobrado";
 import { cn } from "@/lib/utils";
+import { totalAbonado } from "@/modules/fletes/abonos";
 
 const ESTADO_VARIANT: Record<string, "default" | "secondary" | "destructive"> = {
   pagado: "default",
@@ -135,6 +136,9 @@ async function TablaServiciosTransporte() {
                   <Badge variant={f.estadoCobro === "cobrado" ? "default" : "destructive"}>
                     {f.estadoCobro}
                   </Badge>
+                  {f.estadoCobro === "pendiente" && f.abonos.length > 0 && (
+                    <span className="block text-xs text-muted-foreground">abonado {formatCLP(totalAbonado(f.abonos))}</span>
+                  )}
                 </TableCell>
                 <TableCell>{f.estadoCobro === "pendiente" && <MarcarCobrado id={f.id} />}</TableCell>
               </TableRow>

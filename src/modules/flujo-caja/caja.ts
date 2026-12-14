@@ -51,23 +51,28 @@ export interface FleteCobrado {
   ruta: string;
   totalFacturado: number | null;
   tarifaCobrada: number | null;
+  abonos?: { id: string; fecha: Date; monto: number; medioPago: string }[];
 }
 
-/** Entradas de caja de los fletes cobrados: lo facturado (con IVA) o, sin factura, la tarifa. */
+/**
+ * Entradas de caja de los fletes: cada abono en la caja según cómo se pagó y, al quedar cobrado,
+ * lo que faltaba (lo facturado con IVA o, sin factura, la tarifa, menos los abonos) al banco.
+ */
 export function movimientosDeFletes(fletes: FleteCobrado[]) {
   const desde = new Date(FLETES_EN_CAJA_DESDE).getTime();
   return fletes.flatMap((f) => {
-    const monto = f.totalFacturado ?? f.tarifaCobrada ?? 0;
-    if (!f.fechaCobro || f.fechaCobro.getTime() < desde || monto <= 0) return [];
-    return [
-      {
-        id: f.id,
-        fecha: f.fechaCobro,
-        tipo: "cobro" as const,
-        descripcion: `Flete cobrado a ${f.cliente}${f.ruta ? ` (${f.ruta})` : ""}`,
-        monto,
-        caja: "banco" as Caja,
-      },
-    ];
+    const abonos = f.abonos ?? [];
+    const viaje = f.ruta ? ` (${f.ruta})` : "";
+    const movimiento = (id: string, fecha: Date, descripcion: string, monto: number, caja: Caja) =>
+      fecha.getTime() < desde || monto <= 0 ? [] : [{ id, fecha, tipo: "cobro" as const, descripcion, monto, caja }];
+
+    const porAbonos = abonos.flatMap((a) =>
+      movimiento(a.id, a.fecha, `Abono de flete de ${f.cliente}${viaje}`, a.monto, cajaDeMedioPago(a.medioPago)),
+    );
+    if (!f.fechaCobro) return porAbonos;
+
+    const resto = (f.totalFacturado ?? f.tarifaCobrada ?? 0) - abonos.reduce((s, a) => s + a.monto, 0);
+    const concepto = abonos.length > 0 ? "Saldo de flete de" : "Flete cobrado a";
+    return [...porAbonos, ...movimiento(f.id, f.fechaCobro, `${concepto} ${f.cliente}${viaje}`, resto, "banco")];
   });
 }

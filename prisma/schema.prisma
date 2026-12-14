@@ -506,6 +506,7 @@ model Flete {
 
   movimientosChofer MovimientoChofer[]
   gastosRuta        GastoRutaFlete[]
+  abonos            AbonoFlete[]
 
   @@index([fecha])
   @@index([compraId])
@@ -527,6 +528,22 @@ model GastoRutaFlete {
 
   @@index([fleteId])
   @@map("gastos_ruta_flete")
+}
+
+/// Pago parcial de un flete a un tercero. El viaje sigue "pendiente" hasta que
+/// los abonos completan el monto; lo que se debe es el monto menos los abonos.
+model AbonoFlete {
+  id          String    @id @default(uuid())
+  fleteId     String    @map("flete_id")
+  flete       Flete     @relation(fields: [fleteId], references: [id], onDelete: Cascade)
+  fecha       DateTime  @db.Date
+  monto       Decimal   @db.Decimal(12, 2)
+  medioPago   MedioPago @map("medio_pago")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  createdById String?   @map("created_by")
+
+  @@index([fleteId])
+  @@map("abonos_flete")
 }
 
 /// Plata que la agrícola le presta al transporte (o que le devuelve). Monto

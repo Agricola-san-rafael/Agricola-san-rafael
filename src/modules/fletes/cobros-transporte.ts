@@ -2,12 +2,15 @@ import { prisma } from "@/lib/prisma";
 import { diferenciaDiasUTC } from "@/modules/shared/dates";
 import { formatDateCL } from "@/modules/shared/dates";
 import { formatCLP } from "@/modules/shared/money";
+import { saldoFlete, totalAbonado } from "./abonos";
 
 export interface ViajePorCobrar {
   id: string;
   fecha: Date;
   ruta: string;
+  /** Lo que falta por pagar. */
   monto: number;
+  abonado: number;
   dias: number;
   nFactura: string | null;
 }
@@ -20,9 +23,9 @@ export interface DeudaTransporte {
   mensaje: string;
 }
 
-export function armarMensajeCobroTransporte(cliente: string, viajes: { fecha: Date; ruta: string; monto: number; nFactura: string | null }[], total: number): string {
+export function armarMensajeCobroTransporte(cliente: string, viajes: { fecha: Date; ruta: string; monto: number; abonado?: number; nFactura: string | null }[], total: number): string {
   const detalle = viajes
-    .map((v) => `• ${formatDateCL(v.fecha)} – ${v.ruta}${v.nFactura ? ` (factura N° ${v.nFactura})` : ""}: ${formatCLP(v.monto)}`)
+    .map((v) => `• ${formatDateCL(v.fecha)} – ${v.ruta}${v.nFactura ? ` (factura N° ${v.nFactura})` : ""}: ${formatCLP(v.monto)}${v.abonado ? ` (saldo; ya abonaste ${formatCLP(v.abonado)})` : ""}`)
     .join("\n");
   return [
     `Hola ${cliente}, te escribo de Transportes San Rafael.`,
@@ -36,11 +39,12 @@ export function armarMensajeCobroTransporte(cliente: string, viajes: { fecha: Da
   ].join("\n");
 }
 
-/** Viajes cobrados a terceros que todavía no se han pagado, agrupados por cliente. Monto = lo facturado (con IVA) o la tarifa. */
+/** Viajes cobrados a terceros que todavía no se han pagado, agrupados por cliente. Monto = lo facturado (con IVA) o la tarifa, menos los abonos. */
 export async function obtenerPorCobrarTransporte(hoy: Date = new Date()): Promise<{ total: number; clientes: DeudaTransporte[] }> {
   const fletes = await prisma.flete.findMany({
     where: { tipo: "tercero", estadoCobro: "pendiente", tarifaCobrada: { not: null } },
     orderBy: { fecha: "asc" },
+    include: { abonos: true },
   });
 
   const porCliente = new Map<string, ViajePorCobrar[]>();
@@ -51,7 +55,8 @@ export async function obtenerPorCobrarTransporte(hoy: Date = new Date()): Promis
       id: f.id,
       fecha: f.fecha,
       ruta: [f.origen, f.destino].filter(Boolean).join(" → ") || "Viaje",
-      monto: Number(f.totalFacturado ?? f.tarifaCobrada),
+      monto: saldoFlete(f),
+      abonado: totalAbonado(f.abonos),
       dias: diferenciaDiasUTC(hoy, f.fecha),
       nFactura: f.nFactura,
     });

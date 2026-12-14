@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
-import { Prisma } from "@/generated/prisma/client";
-import { NotFoundError } from "@/modules/shared/errors";
+import { Prisma, type MedioPago } from "@/generated/prisma/client";
+import { NotFoundError, ValidationError } from "@/modules/shared/errors";
 import { registrarAuditLog } from "@/modules/shared/audit";
+import { saldoFlete } from "./abonos";
 import { calcularFletePorVenta, costoParaAgricola } from "./imputacion";
 import { sumarGastosRuta, type FleteInput, type GastoRutaInput } from "./schema";
 
@@ -245,7 +246,45 @@ export async function listarServiciosTransporte() {
   return prisma.flete.findMany({
     where: { tipo: "tercero" },
     orderBy: { fecha: "desc" },
-    include: { cliente: { select: { nombre: true } } },
+    include: { cliente: { select: { nombre: true } }, abonos: true },
+  });
+}
+
+/** Registra un pago parcial. Cuando los abonos completan el monto, el viaje queda cobrado. */
+export async function abonarFlete(
+  fleteId: string,
+  input: { fecha: string; monto: number; medioPago: MedioPago },
+  usuarioId: string,
+) {
+  return prisma.$transaction(async (tx) => {
+    const flete = await tx.flete.findUnique({ where: { id: fleteId }, include: { abonos: true } });
+    if (!flete) throw new NotFoundError("Viaje no encontrado");
+    if (flete.tipo !== "tercero") throw new ValidationError("Solo se abonan los viajes cobrados a un tercero");
+    if (flete.estadoCobro === "cobrado") throw new ValidationError("Este viaje ya está cobrado");
+    const saldo = saldoFlete(flete);
+    if (input.monto > saldo) throw new ValidationError(`El abono supera lo que se debe de este viaje (${saldo})`);
+
+    const abono = await tx.abonoFlete.create({
+      data: {
+        fleteId,
+        fecha: new Date(input.fecha),
+        monto: new Prisma.Decimal(input.monto),
+        medioPago: input.medioPago,
+        createdById: usuarioId,
+      },
+    });
+    const quedaPagado = input.monto === saldo;
+    if (quedaPagado) {
+      await tx.flete.update({ where: { id: fleteId }, data: { estadoCobro: "cobrado", fechaCobro: new Date(input.fecha) } });
+    }
+    await registrarAuditLog(tx, {
+      tabla: "abonos_flete",
+      registroId: abono.id,
+      accion: "create",
+      campoDespues: { fleteId, fecha: input.fecha, monto: input.monto, medioPago: input.medioPago, saldo: saldo - input.monto },
+      usuarioId,
+    });
+    return { id: abono.id, saldo: saldo - input.monto, cobrado: quedaPagado };
   });
 }
 

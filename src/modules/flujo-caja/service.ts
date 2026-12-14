@@ -49,8 +49,14 @@ export async function obtenerFlujoCaja(): Promise<MovimientoCajaConSaldo[]> {
     }),
     prisma.ajusteCaja.findMany({ orderBy: { fecha: "asc" } }),
     prisma.flete.findMany({
-      where: { tipo: "tercero", estadoCobro: "cobrado", fechaCobro: { gte: new Date(FLETES_EN_CAJA_DESDE) } },
-      include: { cliente: { select: { nombre: true } } },
+      where: {
+        tipo: "tercero",
+        OR: [
+          { estadoCobro: "cobrado", fechaCobro: { gte: new Date(FLETES_EN_CAJA_DESDE) } },
+          { abonos: { some: { fecha: { gte: new Date(FLETES_EN_CAJA_DESDE) } } } },
+        ],
+      },
+      include: { cliente: { select: { nombre: true } }, abonos: true },
       orderBy: { fechaCobro: "asc" },
     }),
   ]);
@@ -96,6 +102,7 @@ export async function obtenerFlujoCaja(): Promise<MovimientoCajaConSaldo[]> {
         ruta: [f.origen, f.destino].filter(Boolean).join(" → "),
         totalFacturado: f.totalFacturado === null ? null : Number(f.totalFacturado),
         tarifaCobrada: f.tarifaCobrada === null ? null : Number(f.tarifaCobrada),
+        abonos: f.abonos.map((a) => ({ id: a.id, fecha: a.fecha, monto: Number(a.monto), medioPago: a.medioPago })),
       })),
     ),
   ].sort((a, b) => a.fecha.getTime() - b.fecha.getTime());

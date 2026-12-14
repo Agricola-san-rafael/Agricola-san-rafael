@@ -10,6 +10,8 @@ import { formatCLP } from "@/modules/shared/money";
 import { formatDateCL } from "@/modules/shared/dates";
 import { BorrarFlete } from "./borrar-flete";
 import { MarcarCobrado } from "./marcar-cobrado";
+import { AbonarFlete } from "./abonar-flete";
+import { saldoFlete, totalAbonado } from "@/modules/fletes/abonos";
 import { GastosRutaViaje } from "./gastos-ruta-viaje";
 
 const TIPO: Record<string, string> = { compra: "Compra", venta: "Venta", tercero: "Tercero" };
@@ -28,6 +30,7 @@ export default async function FletesPage() {
       include: {
         compra: { select: { proveedor: { select: { nombre: true } } } },
         venta: { select: { cliente: { select: { nombre: true } } } },
+        abonos: true,
         gastosRuta: { orderBy: { createdAt: "asc" }, select: { id: true, descripcion: true, monto: true } },
       },
     }),
@@ -143,7 +146,15 @@ export default async function FletesPage() {
                       />
                     </div>
                   ) : (
-                    <MarcarCobrado id={f.id} />
+                    <div className="flex flex-wrap items-center gap-1">
+                      {f.abonos.length > 0 && (
+                        <span className="text-xs text-muted-foreground">
+                          abonado {formatCLP(totalAbonado(f.abonos))}, debe {formatCLP(saldoFlete(f))}
+                        </span>
+                      )}
+                      <MarcarCobrado id={f.id} />
+                      <AbonarFlete id={f.id} saldo={saldoFlete(f)} />
+                    </div>
                   )}
                 </TableCell>
                 <TableCell className="text-right">

@@ -56,6 +56,16 @@ describe("movimientosDeFletes", () => {
     expect(conFactura.monto).toBe(345100);
   });
 
+  it("cada abono entra a su caja y, al quedar cobrado, solo se suma el saldo", () => {
+    const abonos = [{ id: "a", fecha: new Date("2026-12-11"), monto: 80000, medioPago: "efectivo" }];
+    expect(movimientosDeFletes([flete({ tarifaCobrada: 100000, fechaCobro: null, abonos })])).toEqual([
+      expect.objectContaining({ id: "a", monto: 80000, caja: "efectivo", descripcion: "Abono de flete de Winyor (Quillota → Valparaíso)" }),
+    ]);
+    const cobrado = movimientosDeFletes([flete({ tarifaCobrada: 100000, fechaCobro: new Date("2026-12-20"), abonos })]);
+    expect(cobrado.map((m) => [m.monto, m.caja])).toEqual([[80000, "efectivo"], [20000, "banco"]]);
+    expect(cobrado[1].descripcion).toBe("Saldo de flete de Winyor (Quillota → Valparaíso)");
+  });
+
   it("no cuenta lo cobrado antes del arqueo del 01-12-2026 ni lo que no tiene monto o fecha", () => {
     expect(
       movimientosDeFletes([

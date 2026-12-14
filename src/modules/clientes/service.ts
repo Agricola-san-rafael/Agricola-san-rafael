@@ -4,6 +4,7 @@ import { NotFoundError } from "@/modules/shared/errors";
 import { ordenarPorNombre } from "@/modules/shared/orden";
 import { paginatedResponse, type PageParams } from "@/modules/shared/pagination";
 import type { ClienteInput, ClienteUpdateInput } from "./schema";
+import { saldoFlete } from "@/modules/fletes/abonos";
 
 interface SaldoClienteRow {
   cliente_id: string;
@@ -94,10 +95,11 @@ export async function obtenerFletesCliente(id: string) {
   const fletes = await prisma.flete.findMany({
     where: { clienteId: id },
     orderBy: { fecha: "desc" },
+    include: { abonos: true },
   });
   const totalFacturado = fletes.reduce((s, f) => s + Number(f.totalFacturado ?? f.tarifaCobrada ?? 0), 0);
   const pendiente = fletes
     .filter((f) => f.estadoCobro === "pendiente")
-    .reduce((s, f) => s + Number(f.totalFacturado ?? f.tarifaCobrada ?? 0), 0);
+    .reduce((s, f) => s + saldoFlete(f), 0);
   return { fletes, totalFacturado, pendiente };
 }

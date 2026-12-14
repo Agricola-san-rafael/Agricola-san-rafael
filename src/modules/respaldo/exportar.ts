@@ -35,6 +35,7 @@ export async function generarRespaldoCompleto(usuarioId: string): Promise<{ buff
     ["Pagos", prisma.movimientoPago.findMany({ orderBy: { fecha: "asc" } })],
     ["Gastos", prisma.gastoOperacional.findMany({ orderBy: { fecha: "asc" } })],
     ["Fletes", prisma.flete.findMany({ orderBy: { fecha: "asc" } })],
+    ["AbonosFlete", prisma.abonoFlete.findMany({ orderBy: { fecha: "asc" } })],
     ["PrestamoEntreEmpresas", prisma.movimientoEntreEmpresas.findMany({ orderBy: { fecha: "asc" } })],
     ["TiposCaja", prisma.tipoCaja.findMany()],
     ["Alertas", prisma.alerta.findMany()],

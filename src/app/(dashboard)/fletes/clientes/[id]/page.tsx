@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/table";
 import { obtenerCliente, obtenerFletesCliente } from "@/modules/clientes/service";
 import { formatCLP } from "@/modules/shared/money";
+import { totalAbonado } from "@/modules/fletes/abonos";
 import { formatDateCL } from "@/modules/shared/dates";
 import { NotFoundError } from "@/modules/shared/errors";
 import { ClienteForm } from "../../../clientes/cliente-form";
@@ -76,7 +77,10 @@ export default async function ClienteTransporteDetallePage({ params }: PageProps
                   <TableRow key={f.id}>
                     <TableCell>{formatDateCL(f.fecha)}</TableCell>
                     <TableCell>{[f.origen, f.destino].filter(Boolean).join(" → ") || "—"}</TableCell>
-                    <TableCell className="capitalize">{f.estadoCobro}</TableCell>
+                    <TableCell>
+                      <span className="capitalize">{f.estadoCobro}</span>
+                      {f.estadoCobro === "pendiente" && f.abonos.length > 0 && ` (abonado ${formatCLP(totalAbonado(f.abonos))})`}
+                    </TableCell>
                     <TableCell className="text-right">
                       {formatCLP(Number(f.totalFacturado ?? f.tarifaCobrada ?? 0))}
                     </TableCell>

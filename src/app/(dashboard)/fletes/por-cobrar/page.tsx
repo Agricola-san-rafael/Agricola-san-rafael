@@ -5,6 +5,7 @@ import { formatCLP } from "@/modules/shared/money";
 import { formatDateCL } from "@/modules/shared/dates";
 import { BotonesCobro } from "@/app/(dashboard)/por-cobrar/botones-cobro";
 import { MarcarCobrado } from "../marcar-cobrado";
+import { AbonarFlete } from "../abonar-flete";
 
 export default async function PorCobrarTransportePage() {
   const { total, clientes } = await obtenerPorCobrarTransporte();
@@ -56,9 +57,17 @@ export default async function PorCobrarTransportePage() {
                     <TableCell>{formatDateCL(v.fecha)}</TableCell>
                     <TableCell>{v.ruta}</TableCell>
                     <TableCell>{v.nFactura ?? "—"}</TableCell>
-                    <TableCell className="text-right">{formatCLP(v.monto)}</TableCell>
                     <TableCell className="text-right">
-                      <MarcarCobrado id={v.id} />
+                      {formatCLP(v.monto)}
+                      {v.abonado > 0 && (
+                        <span className="block text-xs text-muted-foreground">abonado {formatCLP(v.abonado)}</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex flex-wrap items-center justify-end gap-1">
+                        <AbonarFlete id={v.id} saldo={v.monto} />
+                        <MarcarCobrado id={v.id} />
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
