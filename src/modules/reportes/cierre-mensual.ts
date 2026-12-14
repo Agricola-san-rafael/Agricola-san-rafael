@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { obtenerPorCobrar } from "@/modules/cobros/por-cobrar";
 import { obtenerPorPagar } from "@/modules/pagos/por-pagar";
 import { resumirFletes, type ResumenFletes } from "@/modules/fletes/service";
+import { costoYaEstaEnViajes } from "@/modules/gastos/petroleo";
 
 const TASA_IVA_INCLUIDO = 19 / 119;
 
@@ -85,6 +86,7 @@ export async function obtenerCierreMensual(mes: string): Promise<CierreMensual> 
   let gastosTotal = 0;
   let gastosTransporte = 0;
   for (const g of gastos) {
+    if (costoYaEstaEnViajes(g)) continue;
     if (g.empresa === "transporte") {
       gastosTransporte += n(g.monto);
       continue;

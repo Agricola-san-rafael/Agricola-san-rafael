@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { rangoDePeriodo, type Periodo } from "./utilidad";
 import { costoParaAgricola } from "@/modules/fletes/imputacion";
+import { costoYaEstaEnViajes } from "@/modules/gastos/petroleo";
 
 export interface UtilidadEmpresas {
   agricola: {
@@ -40,7 +41,7 @@ export async function obtenerUtilidadPorEmpresa(periodo: Periodo): Promise<Utili
 
   const [ventas, gastos, fletes] = await Promise.all([
     prisma.venta.aggregate({ where: { esAjuste: false, fecha }, _sum: { total: true, costoTotal: true } }),
-    prisma.gastoOperacional.findMany({ where: { fecha }, select: { categoria: true, monto: true, empresa: true } }),
+    prisma.gastoOperacional.findMany({ where: { fecha }, select: { categoria: true, monto: true, empresa: true, descripcion: true } }),
     prisma.flete.findMany({ where: { fecha } }),
   ]);
 
@@ -49,6 +50,7 @@ export async function obtenerUtilidadPorEmpresa(periodo: Periodo): Promise<Utili
   let gastosTotal = 0;
   let gastosTransporte = 0;
   for (const g of gastos) {
+    if (costoYaEstaEnViajes(g)) continue;
     if (g.empresa === "transporte") {
       gastosTransporteCat[g.categoria] = (gastosTransporteCat[g.categoria] ?? 0) + n(g.monto);
       gastosTransporte += n(g.monto);
